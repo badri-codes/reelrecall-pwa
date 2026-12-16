@@ -1,45 +1,97 @@
 @import "tailwindcss";
 
+:root,
+html[data-theme="dark"] {
+  --bg-canvas: #000000;
+  --bg-desktop-canvas: #0d0d0f;
+  --bg-sidebar: #141416;
+  --bg-grouped: #1c1c1e;
+  --bg-elevated: #2c2c2e;
+  --bg-header-blur: rgba(20, 20, 22, 0.78);
+  --bg-tabbar-blur: rgba(28, 28, 30, 0.84);
+  --border-hairline: rgba(255, 255, 255, 0.1);
+  --text-primary: #f5f5f7;
+  --text-secondary: #8e8e93;
+  --accent: #0a84ff;
+  --accent-hover: #2994ff;
+  --accent-soft: rgba(10, 132, 255, 0.15);
+  --prio-high: #ff453a;
+  --prio-medium: #ff9f0a;
+  --prio-low: #30d158;
+  --row-active: rgba(255, 255, 255, 0.05);
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --bg-canvas: #f2f2f7;
+  --bg-desktop-canvas: #f2f2f7;
+  --bg-sidebar: #e9e9ef;
+  --bg-grouped: #ffffff;
+  --bg-elevated: #e5e5ea;
+  --bg-header-blur: rgba(242, 242, 247, 0.82);
+  --bg-tabbar-blur: rgba(255, 255, 255, 0.88);
+  --border-hairline: rgba(0, 0, 0, 0.08);
+  --text-primary: #1c1c1e;
+  --text-secondary: #636366;
+  --accent: #007aff;
+  --accent-hover: #0066d6;
+  --accent-soft: rgba(0, 122, 255, 0.12);
+  --prio-high: #ff3b30;
+  --prio-medium: #ff9500;
+  --prio-low: #34c759;
+  --row-active: rgba(0, 0, 0, 0.04);
+  color-scheme: light;
+}
+
 @layer base {
   html,
-  body {
-    background-color: #09090b;
-    color: #f4f4f5;
+  body,
+  #root {
+    max-width: 100%;
+    overflow-x: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (min-width: 1024px) {
+    html,
+    body,
+    #root {
+      background-color: var(--bg-desktop-canvas);
+    }
   }
 }
 
-@keyframes slideUpSheet {
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.tracking-apple {
+  letter-spacing: -0.025em;
+}
+
+.ios-blur {
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+@keyframes sheetSlideUp {
   from {
-    transform: translateY(18px);
+    transform: translateY(20px);
   }
   to {
     transform: translateY(0);
   }
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+.animate-ios-sheet {
+  animation: sheetSlideUp 0.22s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
-.animate-sheet-up {
-  animation: slideUpSheet 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.animate-fade-in {
-  animation: fadeIn 0.18s ease-out both;
-}
-
-/* Hide horizontal scrollbar for category chip strips while keeping scrollability */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }

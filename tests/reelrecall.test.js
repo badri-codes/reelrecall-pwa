@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { detectPlatform, extractFirstUrl, parseShareParams } from '../src/utils/shareParser.js';
-import { computeStats, filterReels, loadReels, pickOneForMe, saveReels } from '../src/utils/reelStore.js';
+import { computeCounts, computeStats, filterReels, loadReels, loadTheme, pickOneForMe, saveReels, saveTheme, THEME_STORAGE_KEY } from '../src/utils/reelStore.js';
+import { PICK_TIME_OPTIONS } from '../src/data/categories.js';
 
 test('parseShareParams extracts a URL from text and cleans the title', () => {
   const parsed = parseShareParams({ title: '  Crispy chili paneer  ', text: 'Try this recipe https://www.instagram.com/reel/abc/?x=1).', url: '' });
@@ -35,6 +36,21 @@ test('computeStats counts pending, done, and pending minutes', () => {
   assert.deepEqual(computeStats(reels), { pendingCount: 2, doneCount: 1, pendingMinutes: 17 });
 });
 
+test('computeCounts returns inbox, high priority, completed, and pending category counts', () => {
+  assert.deepEqual(computeCounts(reels), {
+    inbox: 2, high: 1, completed: 1, byCategory: { food: 1, places: 1 },
+  });
+});
+
+test('pick time options include an unrestricted 30m+ option', () => {
+  assert.deepEqual(PICK_TIME_OPTIONS, [
+    { label: '5m', maxMinutes: 5 }, { label: '15m', maxMinutes: 15 }, { label: '30m+', maxMinutes: 999 },
+  ]);
+  assert.equal(pickOneForMe(reels, 999).id, 'a');
+  assert.equal(pickOneForMe(reels, null).id, 'a');
+  assert.equal(pickOneForMe(reels, undefined).id, 'a');
+});
+
 test('filterReels combines category, priority, status, and case-insensitive search', () => {
   assert.deepEqual(filterReels(reels, { category: 'food' }).map((reel) => reel.id), ['a']);
   assert.deepEqual(filterReels(reels, { priority: 'Low', status: 'pending' }).map((reel) => reel.id), ['c']);
@@ -55,8 +71,17 @@ test('pickOneForMe prefers priority, then shortest time, among eligible pending 
 test('loadReels seeds only missing storage and preserves an intentionally empty list', () => {
   const values = new Map();
   const storage = { getItem: (key) => values.has(key) ? values.get(key) : null, setItem: (key, value) => values.set(key, value) };
-  assert.equal(loadReels(storage).length, 3);
+  assert.equal(loadReels(storage).length, 4);
   saveReels([], storage);
   assert.deepEqual(loadReels(storage), []);
-  assert.equal(loadReels(undefined).length, 3);
+  assert.equal(loadReels(undefined).length, 4);
+});
+
+test('theme storage defaults to dark and saves under the versioned key', () => {
+  const values = new Map();
+  const storage = { getItem: (key) => values.has(key) ? values.get(key) : null, setItem: (key, value) => values.set(key, value) };
+  assert.equal(loadTheme(storage), 'dark');
+  saveTheme('light', storage);
+  assert.equal(values.get(THEME_STORAGE_KEY), '"light"');
+  assert.equal(loadTheme(storage), 'light');
 });

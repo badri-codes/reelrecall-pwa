@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link2, Plus, Sparkles, X } from 'lucide-react';
+import { Link2, Plus, X } from 'lucide-react';
 import { PRIORITY_OPTIONS, TIME_CHIPS, getSuggestedAction } from '../data/categories';
 import { detectPlatform, extractFirstUrl } from '../utils/shareParser';
-import { CategoryIcon, PlatformBadge } from './CategoryIcon';
+import { CategoryIcon, PlatformIcon } from './CategoryIcon';
 
 export function ShareSheetModal({
   isOpen,
@@ -30,13 +30,13 @@ export function ShareSheetModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    const defaultCat = categories[0]?.id || 'food';
+    const nextDefault = categories[0]?.id || 'food';
     setUrl(initialData?.url || '');
     setTitle(initialData?.title || '');
-    setCategoryId(defaultCat);
+    setCategoryId(nextDefault);
     setPriority('High');
     setMinutes(5);
-    setActionNote(getSuggestedAction(defaultCat, categories));
+    setActionNote(getSuggestedAction(nextDefault, categories));
     setHasCustomNote(false);
     setShowCustomCatForm(false);
     setCustomCatLabel('');
@@ -48,6 +48,7 @@ export function ShareSheetModal({
 
   const extractedUrl = extractFirstUrl(url) || url.trim();
   const detectedPlatform = extractedUrl ? detectPlatform(extractedUrl) : initialData?.platform || 'Web';
+  const suggestedForCurrent = getSuggestedAction(categoryId, categories);
 
   const handleCategorySelect = (nextId) => {
     setCategoryId(nextId);
@@ -59,7 +60,7 @@ export function ShareSheetModal({
   const handleCreateCustomCategory = () => {
     const label = customCatLabel.trim();
     if (!label) return;
-    const created = onAddCustomCategory(label, customCatAction.trim() || 'Review & take action');
+    const created = onAddCustomCategory(label, customCatAction.trim() || 'Review and take next step');
     setCategoryId(created.id);
     if (!hasCustomNote) {
       setActionNote(created.suggestedAction);
@@ -90,52 +91,80 @@ export function ShareSheetModal({
       categoryId,
       priority,
       minutes: Number(minutes) || 5,
-      actionNote: actionNote.trim() || getSuggestedAction(categoryId, categories),
+      actionNote: actionNote.trim() || suggestedForCurrent,
       status: 'pending',
       createdAt: Date.now(),
     });
   };
 
-  const suggestedForCurrent = getSuggestedAction(categoryId, categories);
-
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 backdrop-blur-xs p-0 md:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Save Reel Sheet"
+      onClick={onClose}
     >
-      <div className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden animate-sheet-up max-h-[92dvh] flex flex-col">
-        {/* Grabber handle on mobile */}
-        <div className="sm:hidden flex justify-center pt-2.5 pb-1">
-          <div className="w-10 h-1 rounded-full bg-zinc-700" />
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          backgroundColor: 'var(--bg-sidebar)',
+          borderColor: 'var(--border-hairline)',
+        }}
+        className="w-full max-w-md rounded-t-[24px] md:rounded-2xl border overflow-hidden animate-ios-sheet max-h-[92dvh] flex flex-col"
+      >
+        <div className="md:hidden flex justify-center pt-2.5 pb-1 shrink-0">
+          <div className="w-9 h-1 rounded-full bg-zinc-500/40" />
         </div>
 
-        <div className="px-5 py-3.5 border-b border-zinc-800 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <h2 className="text-base font-semibold text-zinc-100">
-              {initialData?.isShareTarget ? 'Shared to ReelRecall' : 'Save a Reel'}
+        <div
+          style={{ borderColor: 'var(--border-hairline)' }}
+          className="px-5 py-3.5 border-b flex items-center justify-between gap-2 shrink-0"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <h2
+              style={{ color: 'var(--text-primary)' }}
+              className="text-[16px] font-semibold tracking-apple truncate"
+            >
+              {initialData?.isShareTarget ? 'Save Shared Reel' : 'Save Reel'}
             </h2>
-            <PlatformBadge platform={detectedPlatform} />
+            <span
+              style={{
+                backgroundColor: 'var(--bg-elevated)',
+                color: 'var(--text-secondary)',
+              }}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium shrink-0"
+            >
+              <PlatformIcon platform={detectedPlatform} className="w-3 h-3" />
+              {detectedPlatform}
+            </span>
           </div>
+
           <button
             type="button"
             onClick={onClose}
             aria-label="Close sheet"
-            className="p-1.5 rounded-full text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors cursor-pointer"
+            style={{ color: 'var(--text-secondary)' }}
+            className="p-1.5 rounded-full hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" strokeWidth={1.75} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto">
-          {/* Shared URL */}
           <div>
-            <label className="block text-xs font-medium text-zinc-400 mb-1.5">
-              Reel Link
+            <label
+              style={{ color: 'var(--text-secondary)' }}
+              className="block text-[12px] font-medium mb-1.5"
+            >
+              Link
             </label>
             <div className="relative">
-              <Link2 className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Link2
+                style={{ color: 'var(--text-secondary)' }}
+                className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2"
+                strokeWidth={1.75}
+              />
               <input
                 type="text"
                 value={url}
@@ -144,14 +173,21 @@ export function ShareSheetModal({
                   setError('');
                 }}
                 placeholder="https://www.instagram.com/reel/..."
-                className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500 transition-colors"
+                style={{
+                  backgroundColor: 'var(--bg-grouped)',
+                  borderColor: 'var(--border-hairline)',
+                  color: 'var(--text-primary)',
+                }}
+                className="w-full pl-9 pr-3 py-2.5 text-[14px] rounded-xl border focus:outline-none focus:border-[var(--accent)]"
               />
             </div>
           </div>
 
-          {/* Title */}
           <div>
-            <label className="block text-xs font-medium text-zinc-400 mb-1.5">
+            <label
+              style={{ color: 'var(--text-secondary)' }}
+              className="block text-[12px] font-medium mb-1.5"
+            >
               Title
             </label>
             <input
@@ -161,46 +197,71 @@ export function ShareSheetModal({
                 setTitle(e.target.value);
                 setError('');
               }}
-              placeholder="e.g. Crispy Paneer Recipe"
-              className="w-full px-3 py-2.5 text-sm rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500 transition-colors"
+              placeholder="e.g. High Protein Soya Bowl"
+              style={{
+                backgroundColor: 'var(--bg-grouped)',
+                borderColor: 'var(--border-hairline)',
+                color: 'var(--text-primary)',
+              }}
+              className="w-full px-3 py-2.5 text-[14px] rounded-xl border focus:outline-none focus:border-[var(--accent)]"
             />
           </div>
 
-          {/* One-tap Category Grid */}
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-medium text-zinc-400">One-Tap Category</span>
+            <div className="flex items-center justify-between mb-1.5">
+              <span
+                style={{ color: 'var(--text-secondary)' }}
+                className="text-[12px] font-medium"
+              >
+                Category
+              </span>
               <button
                 type="button"
                 onClick={() => setShowCustomCatForm((prev) => !prev)}
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-400 hover:text-indigo-300 cursor-pointer"
+                style={{ color: 'var(--accent)' }}
+                className="inline-flex items-center gap-1 text-[12px] font-medium cursor-pointer"
               >
-                <Plus className="w-3 h-3" />
-                {showCustomCatForm ? 'Cancel' : 'Custom'}
+                <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
+                {showCustomCatForm ? 'Cancel' : 'New'}
               </button>
             </div>
 
             {showCustomCatForm && (
-              <div className="mb-2.5 p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2">
+              <div
+                style={{
+                  backgroundColor: 'var(--bg-grouped)',
+                  borderColor: 'var(--border-hairline)',
+                }}
+                className="mb-2.5 p-2.5 rounded-xl border space-y-2"
+              >
                 <input
                   type="text"
                   value={customCatLabel}
                   onChange={(e) => setCustomCatLabel(e.target.value)}
-                  placeholder="Category name (e.g. Books)"
-                  className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-100 focus:outline-none focus:border-indigo-500"
+                  placeholder="Category name"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    color: 'var(--text-primary)',
+                  }}
+                  className="w-full px-2.5 py-1.5 text-[13px] rounded-lg focus:outline-none"
                 />
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={customCatAction}
                     onChange={(e) => setCustomCatAction(e.target.value)}
-                    placeholder="Default next step (optional)"
-                    className="flex-1 px-2.5 py-1.5 text-xs rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-100 focus:outline-none focus:border-indigo-500"
+                    placeholder="Default next step"
+                    style={{
+                      backgroundColor: 'var(--bg-elevated)',
+                      color: 'var(--text-primary)',
+                    }}
+                    className="flex-1 min-w-0 px-2.5 py-1.5 text-[13px] rounded-lg focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={handleCreateCustomCategory}
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer"
+                    style={{ backgroundColor: 'var(--accent)', color: '#ffffff' }}
+                    className="px-3 py-1.5 rounded-lg text-[12px] font-semibold cursor-pointer"
                   >
                     Add
                   </button>
@@ -208,7 +269,7 @@ export function ShareSheetModal({
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
               {categories.map((cat) => {
                 const selected = categoryId === cat.id;
                 return (
@@ -216,18 +277,14 @@ export function ShareSheetModal({
                     key={cat.id}
                     type="button"
                     onClick={() => handleCategorySelect(cat.id)}
-                    className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium border text-left transition-all cursor-pointer ${
-                      selected
-                        ? 'bg-indigo-500/20 border-indigo-500/70 text-indigo-200 shadow-sm'
-                        : 'bg-zinc-950/80 border-zinc-800 text-zinc-300 hover:border-zinc-700'
-                    }`}
+                    style={{
+                      backgroundColor: selected ? 'var(--accent-soft)' : 'var(--bg-grouped)',
+                      borderColor: selected ? 'var(--accent)' : 'var(--border-hairline)',
+                      color: selected ? 'var(--accent)' : 'var(--text-primary)',
+                    }}
+                    className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-[13px] font-medium border text-left min-w-0 transition-colors cursor-pointer"
                   >
-                    <CategoryIcon
-                      icon={cat.icon}
-                      className={`w-4 h-4 shrink-0 ${
-                        selected ? 'text-indigo-300' : 'text-zinc-400'
-                      }`}
-                    />
+                    <CategoryIcon icon={cat.icon} className="w-4 h-4 shrink-0" />
                     <span className="truncate">{cat.label}</span>
                   </button>
                 );
@@ -235,57 +292,74 @@ export function ShareSheetModal({
             </div>
           </div>
 
-          {/* Priority + Time Chips */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <span className="block text-xs font-medium text-zinc-400 mb-1.5">
+              <span
+                style={{ color: 'var(--text-secondary)' }}
+                className="block text-[12px] font-medium mb-1.5"
+              >
                 Priority
               </span>
-              <div className="flex gap-1.5">
-                {PRIORITY_OPTIONS.map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => setPriority(opt)}
-                    className={`flex-1 py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
-                      priority === opt
-                        ? 'bg-zinc-100 text-zinc-950 border-zinc-100'
-                        : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-zinc-200'
-                    }`}
-                  >
-                    {opt}
-                  </button>
-                ))}
+              <div
+                style={{ backgroundColor: 'var(--bg-elevated)' }}
+                className="grid grid-cols-3 p-0.5 rounded-xl"
+              >
+                {PRIORITY_OPTIONS.map((opt) => {
+                  const active = priority === opt;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setPriority(opt)}
+                      style={{
+                        backgroundColor: active ? 'var(--bg-grouped)' : 'transparent',
+                        color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
+                      }}
+                      className="py-1.5 rounded-[10px] text-[12px] font-medium transition-colors cursor-pointer"
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div>
-              <span className="block text-xs font-medium text-zinc-400 mb-1.5">
-                Time Needed
+              <span
+                style={{ color: 'var(--text-secondary)' }}
+                className="block text-[12px] font-medium mb-1.5"
+              >
+                Time
               </span>
-              <div className="grid grid-cols-4 gap-1">
-                {TIME_CHIPS.map((mins) => (
-                  <button
-                    key={mins}
-                    type="button"
-                    onClick={() => setMinutes(mins)}
-                    className={`py-2 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
-                      minutes === mins
-                        ? 'bg-indigo-600 text-white border-indigo-500'
-                        : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:text-zinc-200'
-                    }`}
-                  >
-                    {mins}m
-                  </button>
-                ))}
+              <div className="grid grid-cols-4 gap-1.5">
+                {TIME_CHIPS.map((mins) => {
+                  const active = minutes === mins;
+                  return (
+                    <button
+                      key={mins}
+                      type="button"
+                      onClick={() => setMinutes(mins)}
+                      style={{
+                        backgroundColor: active ? 'var(--accent)' : 'var(--bg-grouped)',
+                        borderColor: active ? 'var(--accent)' : 'var(--border-hairline)',
+                        color: active ? '#ffffff' : 'var(--text-primary)',
+                      }}
+                      className="py-1.5 rounded-xl text-[12px] font-medium border tabular-nums transition-colors cursor-pointer"
+                    >
+                      {mins}m
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
 
-          {/* Action Note */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-medium text-zinc-400">
+              <label
+                style={{ color: 'var(--text-secondary)' }}
+                className="text-[12px] font-medium"
+              >
                 Action Note
               </label>
               {actionNote !== suggestedForCurrent && (
@@ -295,10 +369,10 @@ export function ShareSheetModal({
                     setActionNote(suggestedForCurrent);
                     setHasCustomNote(false);
                   }}
-                  className="inline-flex items-center gap-1 text-[11px] text-indigo-400 hover:text-indigo-300 cursor-pointer"
+                  style={{ color: 'var(--accent)' }}
+                  className="text-[11px] font-medium cursor-pointer"
                 >
-                  <Sparkles className="w-3 h-3" />
-                  Use &ldquo;{suggestedForCurrent}&rdquo;
+                  Reset suggestion
                 </button>
               )}
             </div>
@@ -310,15 +384,25 @@ export function ShareSheetModal({
                 setHasCustomNote(true);
               }}
               placeholder={suggestedForCurrent}
-              className="w-full px-3 py-2.5 text-sm rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-indigo-500 transition-colors"
+              style={{
+                backgroundColor: 'var(--bg-grouped)',
+                borderColor: 'var(--border-hairline)',
+                color: 'var(--text-primary)',
+              }}
+              className="w-full px-3 py-2.5 text-[14px] rounded-xl border focus:outline-none focus:border-[var(--accent)]"
             />
           </div>
 
-          {error && <p className="text-xs text-rose-400">{error}</p>}
+          {error && (
+            <p style={{ color: 'var(--prio-high)' }} className="text-[12px]">
+              {error}
+            </p>
+          )}
 
           <button
             type="submit"
-            className="w-full py-3 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white transition-all cursor-pointer shadow-lg shadow-indigo-950/40"
+            style={{ backgroundColor: 'var(--accent)', color: '#ffffff' }}
+            className="w-full py-3 rounded-xl text-[15px] font-semibold transition-opacity hover:opacity-90 cursor-pointer"
           >
             Save Reel
           </button>
